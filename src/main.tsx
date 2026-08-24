@@ -13,16 +13,26 @@ function depth(path: string) {
   return path === "/" ? 0 : path.split("/").length - 1;
 }
 
+function ViewByQuery() {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const page = params.get("page");
+
+  if (page === "read") return <Reader />;
+  if (page === "review") return <Review />;
+  return <Dashboard />;
+}
+
 function AnimatedRoutes() {
   const location = useLocation();
-  const prevPath = useRef(location.pathname);
-  const forward = depth(location.pathname) >= depth(prevPath.current);
-  prevPath.current = location.pathname;
+  const prevPath = useRef(`${location.pathname}${location.search}`);
+  const forward = depth(location.pathname) >= depth(prevPath.current.split("?")[0]);
+  prevPath.current = `${location.pathname}${location.search}`;
 
   return (
     <AnimatePresence mode="wait" custom={forward} onExitComplete={() => window.scrollTo(0, 0)}>
       <motion.div
-        key={location.pathname}
+        key={`${location.pathname}${location.search}`}
         custom={forward}
         initial="initial"
         animate="animate"
@@ -36,9 +46,7 @@ function AnimatedRoutes() {
         className="flex-1 min-h-screen"
       >
         <Routes location={location}>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/read/:id" element={<Reader />} />
-          <Route path="/review" element={<Review />} />
+          <Route path="/" element={<ViewByQuery />} />
         </Routes>
       </motion.div>
     </AnimatePresence>

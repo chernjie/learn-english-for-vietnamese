@@ -6,9 +6,9 @@ import { makeArticle, mockFetch, mockSpeechSynthesis, jsonResponse, errorRespons
 
 function renderReader(id = "test-1") {
   return render(
-    <MemoryRouter initialEntries={[`/read/${id}`]}>
+    <MemoryRouter initialEntries={[`/?page=read&id=${id}`]}>
       <Routes>
-        <Route path="/read/:id" element={<Reader />} />
+        <Route path="/" element={<Reader idOverride={id} />} />
       </Routes>
     </MemoryRouter>
   );

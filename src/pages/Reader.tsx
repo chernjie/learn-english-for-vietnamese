@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { SpeakButton } from "../components/SpeakButton";
 import { resolveContentUrl } from "../storage";
 
@@ -52,14 +52,21 @@ function Word({ seg, active, showPinyin, onTap }: WordProps) {
   );
 }
 
-export function Reader() {
-  const { id } = useParams<{ id: string }>();
+export function Reader({ idOverride }: { idOverride?: string }) {
+  const location = useLocation();
+  const id = idOverride ?? new URLSearchParams(location.search).get("id") ?? "";
   const [article, setArticle] = useState<Article | null>(null);
   const [showPinyin, setShowPinyin] = useState(false);
   const [activeWord, setActiveWord] = useState<string | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
+    if (!id) {
+      setError(true);
+      setArticle(null);
+      return;
+    }
+
     fetch(resolveContentUrl(`/content/articles/${id}.json`))
       .then(r => { if (!r.ok) throw new Error("not found"); return r.json(); })
       .then(setArticle)

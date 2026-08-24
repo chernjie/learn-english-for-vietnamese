@@ -32,7 +32,7 @@ describe("Dashboard", () => {
     expect(screen.getByText("Article 2")).toBeInTheDocument();
   });
 
-  it("article links point to /read/:id", async () => {
+  it("article links point to a shareable query-param read view", async () => {
     const articles = makeArticleIndex(1);
     mockFetch((url) => {
       if (url.includes("index.json")) return jsonResponse(articles);
@@ -43,7 +43,7 @@ describe("Dashboard", () => {
       expect(screen.getByText("Article 1")).toBeInTheDocument();
     });
     const link = screen.getByText("Article 1").closest("a");
-    expect(link).toHaveAttribute("href", "/read/article-1");
+    expect(link).toHaveAttribute("href", "/?page=read&id=article-1");
   });
 
   it("shows due count CTA when cards due", async () => {
