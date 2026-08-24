@@ -77,6 +77,37 @@ The GitHub Pages version should remain a static front-end experience. That means
 - no deployment dependence on a custom Pages project name
 - no forced root-domain assumptions
 
+### 5. Separate static content from learner state
+
+The app should distinguish between:
+
+- static content: articles, card decks, vocabulary metadata, lesson files
+- learner state: due dates, review progress, FSRS scheduling data, known/learned status
+
+This is important because static content is safe to serve from a JSON file on GitHub Pages, while learner progress should live in the browser rather than a server database.
+
+### 6. Use browser-local persistence for review state
+
+For GitHub Pages, learner progress should be stored in browser-side storage rather than a Cloudflare D1 database or API-backed backend.
+
+Recommended directions:
+
+- localStorage for a simple first version
+- IndexedDB for a more robust structured approach
+- a storage adapter that keeps the rest of the app agnostic to the exact implementation
+
+This preserves the spaced-repetition logic while removing the strict requirement for server persistence.
+
+### 7. Add export/import support for learner data
+
+Because browser-local progress is device-specific, the app should provide a small backup flow:
+
+- export learner state to a JSON file
+- import a previous export on another device
+- keep the structure small and human-readable
+
+This makes the app portable across devices without forcing a backend or cloud sync layer.
+
 ---
 
 ## Migration strategy
@@ -95,6 +126,18 @@ Check asset loading and routing under the repo-hosted Pages path.
 
 ### Step 4
 
+Separate the app’s static content from persistent learner state so the GitHub Pages build is not coupled to Cloudflare functions.
+
+### Step 5
+
+Implement a browser-side storage layer for review progress and FSRS data.
+
+### Step 6
+
+Add a simple export/import UI for learner progress so data can be moved between devices without a backend.
+
+### Step 7
+
 Commit the deployment-ready output and keep the change isolated from feature work.
 
 ---
@@ -108,6 +151,9 @@ After the change, verify all of the following:
 - the homepage loads from the generated output
 - article JSON files are present under `/docs/content`
 - no broken asset references exist from the generated HTML
+- learner progress is able to persist in browser-side storage
+- export/import of learner data works without a backend
+- the app still functions when content is static-only and review state is local
 
 This is the minimal required proof before moving to any further product refactor work.
 
