@@ -63,7 +63,35 @@ https://username.github.io/repo-name/
 
 Using a relative base avoids broken asset paths when the site is not hosted at a root domain.
 
-### 3. Move page state to query params instead of push-state URLs
+### 3. Canonicalize URLs against the app root, not the current pathname
+
+All internal navigation and static content fetches must resolve against the app’s root document base instead of the current route path.
+
+This matters because a URL like:
+
+```text
+https://username.github.io/repo-name/?page=review
+```
+
+must stay rooted at `/repo-name/`, not resolve as a relative path from `/repo-name/foo/bar` or a nested route. The same rule applies to content URLs; they should be derived from the actual `document.baseURI` or from the top-level `index.html` location, not from `window.location.pathname` heuristics.
+
+In practice, internal links should always include a leading slash before the query string, for example:
+
+```text
+/?page=review
+/?page=read&id=morning-routine
+```
+
+and never:
+
+```text
+?page=review
+?page=read&id=morning-routine
+```
+
+This avoids subtle path drift when the app is served from a project subpath and keeps the app predictable on static hosts.
+
+### 4. Move page state to query params instead of push-state URLs
 
 The app should not depend on push-state routes such as `/read/:id` or `/review` because those route paths are not portable when the app is embedded at the site root under a project Pages URL.
 
@@ -76,13 +104,13 @@ Instead, every page should remain at the top-level pathname and carry the active
 
 This keeps the app working from a static host root, makes the links shareable, and avoids broken routing when the site is deployed beneath a repository path.
 
-### 4. Keep generated content static
+### 5. Keep generated content static
 
 Any content used by the app at runtime should be copied into the built `docs` output. This includes article JSON and deck JSON if they are served directly.
 
 The current approach of copying Agent content into the static output is aligned with this requirement.
 
-### 5. Keep the app static and portable
+### 6. Keep the app static and portable
 
 The GitHub Pages version should remain a static front-end experience. That means:
 
@@ -90,7 +118,7 @@ The GitHub Pages version should remain a static front-end experience. That means
 - no deployment dependence on a custom Pages project name
 - no forced root-domain assumptions
 
-### 6. Separate static content from learner state
+### 7. Separate static content from learner state
 
 The app should distinguish between:
 
@@ -99,7 +127,7 @@ The app should distinguish between:
 
 This is important because static content is safe to serve from a JSON file on GitHub Pages, while learner progress should live in the browser rather than a server database.
 
-### 7. Use browser-local persistence for review state only
+### 8. Use browser-local persistence for review state only
 
 For GitHub Pages, learner progress should be stored in browser-side storage rather than a Cloudflare D1 database or API-backed backend. The key design decision is that static content and learner state are kept separate:
 
@@ -128,7 +156,7 @@ The minimal persisted schema is:
 
 This is enough for due-date scheduling and lightweight SRS bookkeeping without storing the whole static deck in the browser.
 
-### 8. Add export/import support for learner data
+### 9. Add export/import support for learner data
 
 Because browser-local progress is device-specific, the app should provide a small backup flow:
 
@@ -156,17 +184,21 @@ Check asset loading and routing under the repo-hosted Pages path, and switch pag
 
 ### Step 4
 
-Separate the app’s static content from persistent learner state so the GitHub Pages build is not coupled to Cloudflare functions.
+Resolve every internal URL and static content fetch against the app root, using the actual document base or the packaged `index.html` location instead of current-path heuristics.
 
 ### Step 5
 
-Implement a browser-side storage layer for review progress and FSRS data.
+Separate the app’s static content from persistent learner state so the GitHub Pages build is not coupled to Cloudflare functions.
 
 ### Step 6
 
-Add a simple export/import UI for learner progress so data can be moved between devices without a backend.
+Implement a browser-side storage layer for review progress and FSRS data.
 
 ### Step 7
+
+Add a simple export/import UI for learner progress so data can be moved between devices without a backend.
+
+### Step 8
 
 Commit the deployment-ready output and keep the change isolated from feature work.
 
@@ -208,6 +240,8 @@ This change is safe, small, and upstream-friendly because it:
 - [ ] Set build output to `docs`
 - [ ] Confirm `docs/index.html` is generated from the app entry point
 - [ ] Ensure the generated HTML references relative asset paths
+- [ ] Use root-relative canonical URLs like `/?page=review` and `/?page=read&id=...` rather than bare query strings
+- [ ] Resolve all static content and app URLs from the actual document base so the app works under `/repo-name/`
 - [ ] Confirm all JSON content is copied into `docs/content`
 - [ ] Validate the app loads correctly when served from a repository Pages URL
 
@@ -253,8 +287,10 @@ The GitHub Pages version should assume:
 - no D1 database access
 - no server-side `/api/*` routes
 - no dynamic backend storage
+- no route rewrites or SPA fallback assumptions that depend on a server host
+- no URL generation based on `window.location.pathname` heuristics when building app-root links or content fetches
 
-The app may still have a static JSON content layer, but all review and progression state must be browser-local.
+The app may still have a static JSON content layer, but all review and progression state must be browser-local. Every page must remain mountable from a static `index.html` at the application root.
 
 ### Compatibility constraints
 
