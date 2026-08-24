@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
+  base: "./",
   plugins: [
     react(),
     tailwindcss(),
@@ -20,11 +21,11 @@ export default defineConfig({
         });
       },
       writeBundle() {
-        cpSync("agent/content", "dist/content", { recursive: true });
+        cpSync("agent/content", "docs/content", { recursive: true });
       },
     },
   ],
-  build: { outDir: "dist" },
+  build: { outDir: "docs" },
   server: {
     proxy: { "/api": "http://localhost:8788" },
   },
