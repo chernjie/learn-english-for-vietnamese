@@ -63,13 +63,26 @@ https://username.github.io/repo-name/
 
 Using a relative base avoids broken asset paths when the site is not hosted at a root domain.
 
-### 3. Keep generated content static
+### 3. Move page state to query params instead of push-state URLs
+
+The app should not depend on push-state routes such as `/read/:id` or `/review` because those route paths are not portable when the app is embedded at the site root under a project Pages URL.
+
+Instead, every page should remain at the top-level pathname and carry the active view in the query string, for example:
+
+```text
+/?page=read&id=morning-routine
+/?page=review
+```
+
+This keeps the app working from a static host root, makes the links shareable, and avoids broken routing when the site is deployed beneath a repository path.
+
+### 4. Keep generated content static
 
 Any content used by the app at runtime should be copied into the built `docs` output. This includes article JSON and deck JSON if they are served directly.
 
 The current approach of copying Agent content into the static output is aligned with this requirement.
 
-### 4. Keep the app static and portable
+### 5. Keep the app static and portable
 
 The GitHub Pages version should remain a static front-end experience. That means:
 
@@ -77,7 +90,7 @@ The GitHub Pages version should remain a static front-end experience. That means
 - no deployment dependence on a custom Pages project name
 - no forced root-domain assumptions
 
-### 5. Separate static content from learner state
+### 6. Separate static content from learner state
 
 The app should distinguish between:
 
@@ -86,7 +99,7 @@ The app should distinguish between:
 
 This is important because static content is safe to serve from a JSON file on GitHub Pages, while learner progress should live in the browser rather than a server database.
 
-### 6. Use browser-local persistence for review state only
+### 7. Use browser-local persistence for review state only
 
 For GitHub Pages, learner progress should be stored in browser-side storage rather than a Cloudflare D1 database or API-backed backend. The key design decision is that static content and learner state are kept separate:
 
@@ -115,7 +128,7 @@ The minimal persisted schema is:
 
 This is enough for due-date scheduling and lightweight SRS bookkeeping without storing the whole static deck in the browser.
 
-### 7. Add export/import support for learner data
+### 8. Add export/import support for learner data
 
 Because browser-local progress is device-specific, the app should provide a small backup flow:
 
@@ -139,7 +152,7 @@ Ensure content assets are copied into that output directory.
 
 ### Step 3
 
-Check asset loading and routing under the repo-hosted Pages path.
+Check asset loading and routing under the repo-hosted Pages path, and switch page state to query-param URLs so the app stays rooted at the top-level pathname.
 
 ### Step 4
 
