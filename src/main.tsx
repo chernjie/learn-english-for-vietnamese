@@ -56,9 +56,11 @@ function App() {
   );
 }
 
+const basename = new URL(".", document.baseURI).pathname.replace(/\/+$/, "") || "/";
+
 document.fonts.ready.then(() => {
   createRoot(document.getElementById("app")!).render(
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <App />
     </BrowserRouter>
   );

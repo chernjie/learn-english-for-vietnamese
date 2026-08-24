@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { readStoredProgress } from "../storage";
+import { loadReviewCards, readStoredProgress, resolveContentUrl } from "../storage";
 
 interface Article {
   id: string;
@@ -13,14 +13,36 @@ export function Dashboard() {
   const [dueCount, setDueCount] = useState(0);
 
   useEffect(() => {
-    fetch("/content/articles/index.json")
-      .then(r => { if (!r.ok) throw r; return r.json(); })
-      .then(setArticles)
-      .catch(() => {});
+    let active = true;
 
-    const state = readStoredProgress();
-    const due = Object.values(state.cards).filter(card => new Date(card.due).getTime() <= Date.now()).length;
-    setDueCount(due);
+    fetch(resolveContentUrl("/content/articles/index.json"))
+      .then(r => { if (!r.ok) throw r; return r.json(); })
+      .then(data => { if (active) setArticles(data); })
+      .catch(() => { if (active) setArticles([]); });
+
+    void (async () => {
+      try {
+        const state = readStoredProgress();
+        const dueIds = new Set<string>();
+
+        for (const [cardId, progress] of Object.entries(state.cards)) {
+          if (new Date(progress.due).getTime() <= Date.now()) {
+            dueIds.add(cardId);
+          }
+        }
+
+        const staticDueCards = await loadReviewCards();
+        for (const card of staticDueCards) {
+          if (card.id) dueIds.add(card.id);
+        }
+
+        if (active) setDueCount(dueIds.size);
+      } catch {
+        if (active) setDueCount(0);
+      }
+    })();
+
+    return () => { active = false; };
   }, []);
 
   return (

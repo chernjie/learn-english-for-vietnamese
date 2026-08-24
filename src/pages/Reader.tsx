@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { SpeakButton } from "../components/SpeakButton";
+import { resolveContentUrl } from "../storage";
 
 interface Segment {
   text: string;
@@ -59,7 +60,7 @@ export function Reader() {
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    fetch(`/content/articles/${id}.json`)
+    fetch(resolveContentUrl(`/content/articles/${id}.json`))
       .then(r => { if (!r.ok) throw new Error("not found"); return r.json(); })
       .then(setArticle)
       .catch(() => setError(true));

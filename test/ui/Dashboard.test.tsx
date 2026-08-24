@@ -68,6 +68,21 @@ describe("Dashboard", () => {
     });
   });
 
+  it("shows due count CTA for a fresh learner when static cards are available", async () => {
+    mockFetch((url) => {
+      if (url.includes("/content/articles/index.json")) return jsonResponse(makeArticleIndex(1));
+      if (url.includes("/content/decks/index.json")) return jsonResponse([{ id: "starter-deck" }]);
+      if (url.includes("/content/decks/starter-deck.json")) return jsonResponse({ cards: makeCards(3) });
+      return jsonResponse([]);
+    });
+
+    renderWithRouter(<Dashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText("3 cards due for review")).toBeInTheDocument();
+    });
+  });
+
   it("hides CTA when no cards due", async () => {
     localStorage.setItem("learn-english-review-state", JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), cards: {} }));
     mockFetch((url) => {

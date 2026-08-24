@@ -25,6 +25,11 @@ export interface ReviewState {
 
 const STORAGE_KEY = "learn-english-review-state";
 
+export function resolveContentUrl(path: string): string {
+  const appRoot = new URL(".", document.baseURI).toString();
+  return new URL(path.replace(/^\/+/, ""), appRoot).toString();
+}
+
 function createDefaultState(): ReviewState {
   return {
     version: 1,
@@ -123,7 +128,8 @@ function normalizeDeckCard(deckId: string, card: Record<string, unknown>, index:
 
 export async function hydrateStaticDeckCards(): Promise<CardRecord[]> {
   try {
-    const indexResponse = await fetch("/content/decks/index.json");
+    const deckIndexUrl = resolveContentUrl("/content/decks/index.json");
+    const indexResponse = await fetch(deckIndexUrl);
     if (!indexResponse.ok) return [];
     const deckIndex = await indexResponse.json();
 
@@ -137,7 +143,8 @@ export async function hydrateStaticDeckCards(): Promise<CardRecord[]> {
     for (const entry of deckIndex) {
       const deckId = String(entry.id ?? "");
       if (!deckId) continue;
-      const deckResponse = await fetch(`/content/decks/${deckId}.json`);
+      const deckUrl = resolveContentUrl(`/content/decks/${deckId}.json`);
+      const deckResponse = await fetch(deckUrl);
       if (!deckResponse.ok) continue;
       const deck = await deckResponse.json();
       const list = Array.isArray(deck?.cards) ? deck.cards : [];
