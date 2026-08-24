@@ -47,7 +47,17 @@ describe("Dashboard", () => {
   });
 
   it("shows due count CTA when cards due", async () => {
-    localStorage.setItem("learn-english-cards", JSON.stringify(makeCards(5)));
+    localStorage.setItem("learn-english-review-state", JSON.stringify({
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      cards: {
+        "card-1": { due: new Date().toISOString(), reps: 0 },
+        "card-2": { due: new Date().toISOString(), reps: 0 },
+        "card-3": { due: new Date().toISOString(), reps: 0 },
+        "card-4": { due: new Date().toISOString(), reps: 0 },
+        "card-5": { due: new Date().toISOString(), reps: 0 },
+      },
+    }));
     mockFetch((url) => {
       if (url.includes("index.json")) return jsonResponse(makeArticleIndex(1));
       return jsonResponse([]);
@@ -59,7 +69,7 @@ describe("Dashboard", () => {
   });
 
   it("hides CTA when no cards due", async () => {
-    localStorage.setItem("learn-english-cards", JSON.stringify([]));
+    localStorage.setItem("learn-english-review-state", JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), cards: {} }));
     mockFetch((url) => {
       if (url.includes("index.json")) return jsonResponse(makeArticleIndex(1));
       return jsonResponse([]);
@@ -83,7 +93,7 @@ describe("Dashboard", () => {
   });
 
   it("handles cards API failure gracefully", async () => {
-    localStorage.setItem("learn-english-cards", JSON.stringify([]));
+    localStorage.setItem("learn-english-review-state", JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), cards: {} }));
     mockFetch((url) => {
       if (url.includes("index.json")) return jsonResponse(makeArticleIndex(1));
       return Promise.reject(new Error("network error"));

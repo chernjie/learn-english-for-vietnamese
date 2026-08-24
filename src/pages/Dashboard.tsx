@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { loadReviewCards } from "../storage";
+import { readStoredProgress } from "../storage";
 
 interface Article {
   id: string;
@@ -18,10 +18,9 @@ export function Dashboard() {
       .then(setArticles)
       .catch(() => {});
 
-    void (async () => {
-      const cards = await loadReviewCards();
-      setDueCount(cards.length);
-    })();
+    const state = readStoredProgress();
+    const due = Object.values(state.cards).filter(card => new Date(card.due).getTime() <= Date.now()).length;
+    setDueCount(due);
   }, []);
 
   return (

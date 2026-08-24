@@ -9,13 +9,21 @@ describe("Review", () => {
     localStorage.clear();
   });
 
-  it("loads cards from localStorage when available", async () => {
-    localStorage.setItem("learn-english-cards", JSON.stringify(makeCards(2)));
+  it("loads due cards from the minimal local review state", async () => {
+    localStorage.setItem("learn-english-review-state", JSON.stringify({
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      cards: {
+        "card-1": { due: new Date().toISOString(), reps: 0 },
+        "card-2": { due: new Date(Date.now() + 60000).toISOString(), reps: 0 },
+      },
+    }));
+    mockFetch(() => jsonResponse(makeCards(2)));
     renderWithRouter(<Review />);
     await waitFor(() => {
       expect(screen.getByText("字1")).toBeInTheDocument();
     });
-    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+    expect(screen.getByText("1 / 1")).toBeInTheDocument();
   });
 
   it("shows completion screen when no cards due", async () => {
@@ -93,7 +101,7 @@ describe("Review", () => {
     expect(screen.getByText("2 / 3")).toBeInTheDocument();
   });
 
-  it("stores the reviewed card in localStorage", async () => {
+  it("stores the reviewed card in the minimal progress state", async () => {
     mockFetch(() => jsonResponse(makeCards(3)));
     renderWithRouter(<Review />);
     await waitFor(() => {
@@ -101,11 +109,14 @@ describe("Review", () => {
     });
     fireEvent.click(screen.getByText("字1"));
     fireEvent.click(screen.getByText("Good"));
-    const saved = JSON.parse(localStorage.getItem("learn-english-cards") ?? "[]");
-    expect(saved).toEqual(expect.arrayContaining([expect.objectContaining({ id: "card-1" })]));
+    const saved = JSON.parse(localStorage.getItem("learn-english-review-state") ?? '{"cards":{}}');
+    expect(saved.cards["card-1"]).toEqual(expect.objectContaining({
+      due: expect.any(String),
+      reps: expect.any(Number),
+    }));
   });
 
-  it("stores the keyboard-rated card in localStorage", async () => {
+  it("stores the keyboard-rated card in the minimal progress state", async () => {
     mockFetch(() => jsonResponse(makeCards(3)));
     renderWithRouter(<Review />);
     await waitFor(() => {
@@ -116,8 +127,11 @@ describe("Review", () => {
     await waitFor(() => {
       expect(screen.getByText("字2")).toBeInTheDocument();
     });
-    const saved = JSON.parse(localStorage.getItem("learn-english-cards") ?? "[]");
-    expect(saved).toEqual(expect.arrayContaining([expect.objectContaining({ id: "card-1" })]));
+    const saved = JSON.parse(localStorage.getItem("learn-english-review-state") ?? '{"cards":{}}');
+    expect(saved.cards["card-1"]).toEqual(expect.objectContaining({
+      due: expect.any(String),
+      reps: expect.any(Number),
+    }));
   });
 
   it("number keys ignored when not flipped", async () => {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { SpeakButton } from "../components/SpeakButton";
-import { loadReviewCards, readStoredCards, writeStoredCards, type CardRecord } from "../storage";
+import { loadReviewCards, readStoredProgress, writeStoredProgress, type CardRecord } from "../storage";
 
 type Card = CardRecord;
 
@@ -22,7 +22,6 @@ export function Review() {
   useEffect(() => {
     void (async () => {
       const nextCards = await loadReviewCards();
-      writeStoredCards(nextCards);
       setCards(nextCards);
       setLoaded(true);
     })();
@@ -52,17 +51,20 @@ export function Review() {
     const c = cards[cardIndex];
     if (!c) return;
 
-    const existingCards = readStoredCards();
-    const existingIndex = existingCards.findIndex(card => card.id === c.id);
-    const nextCards = [...existingCards];
+    const state = readStoredProgress();
+    const existing = state.cards[c.id];
+    const nextDue = new Date(Date.now() + 86400000 * (rating + 1)).toISOString();
+    const updated = {
+      due: nextDue,
+      interval: Math.max(0, rating + 1),
+      ease: 2.5,
+      reps: (existing?.reps ?? 0) + 1,
+      lapses: existing?.lapses ?? 0,
+      lastReviewed: new Date().toISOString(),
+    };
 
-    if (existingIndex >= 0) {
-      nextCards[existingIndex] = { ...nextCards[existingIndex], due: new Date(Date.now() + 86400000 * (rating + 1)).toISOString() };
-    } else if (cards.length > 0) {
-      nextCards.push({ ...c, due: new Date(Date.now() + 86400000 * (rating + 1)).toISOString() });
-    }
-
-    writeStoredCards(nextCards);
+    state.cards[c.id] = updated;
+    writeStoredProgress(state);
     setReviewed(r => r + 1);
     setCardIndex(i => i + 1);
     setFlipped(false);
