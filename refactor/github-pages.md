@@ -170,6 +170,138 @@ This change is safe, small, and upstream-friendly because it:
 
 ---
 
+## Implementation checklist
+
+### A. Build output and hosting
+
+- [ ] Set Vite `base` to `./`
+- [ ] Set build output to `docs`
+- [ ] Confirm `docs/index.html` is generated from the app entry point
+- [ ] Ensure the generated HTML references relative asset paths
+- [ ] Confirm all JSON content is copied into `docs/content`
+- [ ] Validate the app loads correctly when served from a repository Pages URL
+
+### B. Static content model
+
+- [ ] Keep article JSON and deck JSON as static data files
+- [ ] Keep a single index or a small static index list for article discovery
+- [ ] Avoid backend-only assumptions in content reads
+- [ ] Prefer deterministic file-based content over generated server state
+
+### C. Browser-local learner state
+
+- [ ] Add a storage abstraction for cards and review progress
+- [ ] Prefer `IndexedDB` for structured FSRS state; keep `localStorage` as a simple fallback option
+- [ ] Store card progress, due dates, and review counts in browser-local storage
+- [ ] Design the data contract so progress can be exported as JSON later
+- [ ] Ensure app state remains usable when the browser is reloaded or reopened
+
+### D. Import/export workflow
+
+- [ ] Add a simple export action for learner state
+- [ ] Store export as JSON with a clear schema version field
+- [ ] Add import logic to restore a learner export on another browser/device
+- [ ] Validate that imported data merges cleanly with existing local state
+- [ ] Provide a clear warning when importing will overwrite current progress
+
+### E. App UX adjustments
+
+- [ ] Add a lightweight “learner profile” selector if multiple learners share one device
+- [ ] Keep the app’s current flow but switch review and card access to the local storage layer
+- [ ] Keep the reading and flashcard screens functional even when no backend is present
+- [ ] Preserve the app’s educational flow: read → review → repeat
+
+---
+
+## Technical constraints and boundaries
+
+### Static host constraints
+
+The GitHub Pages version should assume:
+
+- no Cloudflare functions
+- no D1 database access
+- no server-side `/api/*` routes
+- no dynamic backend storage
+
+The app may still have a static JSON content layer, but all review and progression state must be browser-local.
+
+### Compatibility constraints
+
+This refactor should not change the core concept of the app:
+
+- short graded reading content
+- vocabulary and cards from that content
+- spaced repetition review
+- low-friction, local-first learning
+
+The project should remain lightweight and understandable, even if the deployment platform is simpler.
+
+---
+
+## Rollout plan
+
+### Phase 1: static deployment
+
+- [ ] get the app building to `/docs`
+- [ ] validate static hosting works
+- [ ] ensure content loads correctly
+
+### Phase 2: local progress layer
+
+- [ ] add browser-local storage abstraction
+- [ ] migrate review state out of server API expectations
+- [ ] keep the app usable offline or on a static host
+
+### Phase 3: export/import support
+
+- [ ] enable manual backup/restore for learner progress
+- [ ] document the workflow for switching devices
+- [ ] keep the data format small and readable
+
+### Phase 4: multi-learner support
+
+- [ ] allow multiple learner profiles in local storage
+- [ ] keep profile state isolated by learner ID
+- [ ] ensure due counts and card progression are learner-specific
+
+---
+
+## Risks and mitigations
+
+### Risk: content and state are mixed together
+
+Mitigation: clearly separate static content files from browser-local state and keep storage behind a dedicated adapter.
+
+### Risk: local-only progress breaks the multi-device dream
+
+Mitigation: export/import gives an easy recovery path without building a full backend upfront.
+
+### Risk: static hosting is overused for dynamic features
+
+Mitigation: keep dynamic behavior limited to browser-side state and keep the backend out of the core learn flow.
+
+### Risk: build output becomes harder to inspect or debug
+
+Mitigation: preserve the source app structure and keep the deployment artifact simple and predictable.
+
+---
+
+## Acceptance criteria
+
+The GitHub Pages refactor is considered complete when:
+
+- the app builds successfully into `/docs`
+- the app is served correctly from GitHub Pages
+- content is static and fetchable without a server runtime
+- learner progress persists in browser-local storage
+- review state survives reloads
+- data can be exported and imported safely
+- the app still works without Cloudflare Pages or D1
+- no essential learning workflow is lost during the migration
+
+---
+
 ## Final recommendation
 
-Treat this as the first refactor step: make the repo hostable from `main` via `/docs` without changing learning logic or content. Once that is stable, the repo can move on to multi-learner and language-targeted architecture changes.
+Treat the GitHub Pages refactor as a static-first architecture migration, not as a feature rewrite. The core educational loop remains the same, but the storage model changes from Cloudflare-backed persistence to browser-local persistence. That is the right tradeoff for a small, family-focused, self-hosted learning app and it is the cleanest path toward a deployable GitHub Pages version without adding backend complexity.
