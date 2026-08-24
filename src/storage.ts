@@ -25,9 +25,26 @@ export interface ReviewState {
 
 const STORAGE_KEY = "learn-english-review-state";
 
+function canonicalAppBase(): URL {
+  const url = new URL(document.baseURI);
+  const pathname = url.pathname.endsWith("/") ? url.pathname : `${url.pathname.replace(/\/+$/, "")}/`;
+  url.pathname = pathname;
+  url.search = "";
+  url.hash = "";
+  return url;
+}
+
 export function resolveContentUrl(path: string): string {
-  const appRoot = new URL(".", document.baseURI).toString();
+  const appRoot = canonicalAppBase().toString();
   return new URL(path.replace(/^\/+/, ""), appRoot).toString();
+}
+
+export function buildPageHref(page: "review" | "read", id?: string): string {
+  const url = canonicalAppBase();
+  const params = new URLSearchParams({ page });
+  if (id) params.set("id", id);
+  url.search = params.toString();
+  return `${url.pathname}${url.search}`;
 }
 
 function createDefaultState(): ReviewState {
