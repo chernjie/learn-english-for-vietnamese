@@ -6,6 +6,7 @@ import { makeArticleIndex, makeCards, mockFetch, jsonResponse, renderWithRouter 
 describe("Dashboard", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    localStorage.clear();
   });
 
   it("renders heading and tagline", async () => {
@@ -46,9 +47,10 @@ describe("Dashboard", () => {
   });
 
   it("shows due count CTA when cards due", async () => {
+    localStorage.setItem("learn-english-cards", JSON.stringify(makeCards(5)));
     mockFetch((url) => {
       if (url.includes("index.json")) return jsonResponse(makeArticleIndex(1));
-      return jsonResponse(makeCards(5));
+      return jsonResponse([]);
     });
     renderWithRouter(<Dashboard />);
     await waitFor(() => {
@@ -57,6 +59,7 @@ describe("Dashboard", () => {
   });
 
   it("hides CTA when no cards due", async () => {
+    localStorage.setItem("learn-english-cards", JSON.stringify([]));
     mockFetch((url) => {
       if (url.includes("index.json")) return jsonResponse(makeArticleIndex(1));
       return jsonResponse([]);
@@ -80,6 +83,7 @@ describe("Dashboard", () => {
   });
 
   it("handles cards API failure gracefully", async () => {
+    localStorage.setItem("learn-english-cards", JSON.stringify([]));
     mockFetch((url) => {
       if (url.includes("index.json")) return jsonResponse(makeArticleIndex(1));
       return Promise.reject(new Error("network error"));

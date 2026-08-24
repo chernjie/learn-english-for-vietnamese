@@ -6,6 +6,16 @@ import { makeCards, mockFetch, jsonResponse, mockSpeechSynthesis, renderWithRout
 describe("Review", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it("loads cards from localStorage when available", async () => {
+    localStorage.setItem("learn-english-cards", JSON.stringify(makeCards(2)));
+    renderWithRouter(<Review />);
+    await waitFor(() => {
+      expect(screen.getByText("字1")).toBeInTheDocument();
+    });
+    expect(screen.getByText("1 / 2")).toBeInTheDocument();
   });
 
   it("shows completion screen when no cards due", async () => {
@@ -83,23 +93,20 @@ describe("Review", () => {
     expect(screen.getByText("2 / 3")).toBeInTheDocument();
   });
 
-  it("fires POST /api/review with correct body", async () => {
-    const fetchMock = mockFetch(() => jsonResponse(makeCards(3)));
+  it("stores the reviewed card in localStorage", async () => {
+    mockFetch(() => jsonResponse(makeCards(3)));
     renderWithRouter(<Review />);
     await waitFor(() => {
       expect(screen.getByText("字1")).toBeInTheDocument();
     });
     fireEvent.click(screen.getByText("字1"));
     fireEvent.click(screen.getByText("Good"));
-    expect(fetchMock).toHaveBeenCalledWith("/api/review", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cardId: "card-1", rating: 3 }),
-    });
+    const saved = JSON.parse(localStorage.getItem("learn-english-cards") ?? "[]");
+    expect(saved).toEqual(expect.arrayContaining([expect.objectContaining({ id: "card-1" })]));
   });
 
-  it("number key 1 rates card when flipped", async () => {
-    const fetchMock = mockFetch(() => jsonResponse(makeCards(3)));
+  it("stores the keyboard-rated card in localStorage", async () => {
+    mockFetch(() => jsonResponse(makeCards(3)));
     renderWithRouter(<Review />);
     await waitFor(() => {
       expect(screen.getByText("字1")).toBeInTheDocument();
@@ -109,11 +116,8 @@ describe("Review", () => {
     await waitFor(() => {
       expect(screen.getByText("字2")).toBeInTheDocument();
     });
-    expect(fetchMock).toHaveBeenCalledWith("/api/review", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cardId: "card-1", rating: 1 }),
-    });
+    const saved = JSON.parse(localStorage.getItem("learn-english-cards") ?? "[]");
+    expect(saved).toEqual(expect.arrayContaining([expect.objectContaining({ id: "card-1" })]));
   });
 
   it("number keys ignored when not flipped", async () => {

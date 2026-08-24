@@ -1,15 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { SpeakButton } from "../components/SpeakButton";
+import { loadReviewCards, readStoredCards, writeStoredCards, type CardRecord } from "../storage";
 
-interface Card {
-  id: string;
-  front: string;
-  pinyin: string;
-  definition: string;
-  example: string;
-  exampleTranslation: string;
-}
+type Card = CardRecord;
 
 const RATINGS = [
   { value: 1, label: "Again", style: "bg-red-950 text-red-400 border border-red-900" },
@@ -24,12 +18,14 @@ export function Review() {
   const [flipped, setFlipped] = useState(false);
   const [reviewed, setReviewed] = useState(0);
   const [loaded, setLoaded] = useState(false);
-  // Fetch due cards on mount ([] = run once)
+  // Load review cards from local browser storage when available.
   useEffect(() => {
-    fetch("/api/cards?due=true")
-      .then(r => r.json())
-      .then(c => { setCards(c); setLoaded(true); })
-      .catch(() => setLoaded(true));
+    void (async () => {
+      const nextCards = await loadReviewCards();
+      writeStoredCards(nextCards);
+      setCards(nextCards);
+      setLoaded(true);
+    })();
   }, []);
 
   // Keyboard shortcuts: space to flip, 1-4 to rate.
@@ -54,10 +50,19 @@ export function Review() {
   // reappears in the next review session — the safe failure mode for SRS.
   function rate(rating: number) {
     const c = cards[cardIndex];
-    fetch("/api/review", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cardId: c.id, rating }),
-    }).catch(() => {});
+    if (!c) return;
+
+    const existingCards = readStoredCards();
+    const existingIndex = existingCards.findIndex(card => card.id === c.id);
+    const nextCards = [...existingCards];
+
+    if (existingIndex >= 0) {
+      nextCards[existingIndex] = { ...nextCards[existingIndex], due: new Date(Date.now() + 86400000 * (rating + 1)).toISOString() };
+    } else if (cards.length > 0) {
+      nextCards.push({ ...c, due: new Date(Date.now() + 86400000 * (rating + 1)).toISOString() });
+    }
+
+    writeStoredCards(nextCards);
     setReviewed(r => r + 1);
     setCardIndex(i => i + 1);
     setFlipped(false);

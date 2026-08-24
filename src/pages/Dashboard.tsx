@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { loadReviewCards } from "../storage";
 
 interface Article {
   id: string;
@@ -16,10 +17,11 @@ export function Dashboard() {
       .then(r => { if (!r.ok) throw r; return r.json(); })
       .then(setArticles)
       .catch(() => {});
-    fetch("/api/cards?due=true")
-      .then(r => { if (!r.ok) throw r; return r.json(); })
-      .then(c => setDueCount(c.length))
-      .catch(() => {});
+
+    void (async () => {
+      const cards = await loadReviewCards();
+      setDueCount(cards.length);
+    })();
   }, []);
 
   return (
