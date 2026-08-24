@@ -86,17 +86,34 @@ The app should distinguish between:
 
 This is important because static content is safe to serve from a JSON file on GitHub Pages, while learner progress should live in the browser rather than a server database.
 
-### 6. Use browser-local persistence for review state
+### 6. Use browser-local persistence for review state only
 
-For GitHub Pages, learner progress should be stored in browser-side storage rather than a Cloudflare D1 database or API-backed backend.
+For GitHub Pages, learner progress should be stored in browser-side storage rather than a Cloudflare D1 database or API-backed backend. The key design decision is that static content and learner state are kept separate:
 
-Recommended directions:
+- static content stays in generated JSON under `/docs/content`
+- learner progress is stored in a small local JSON object keyed by card ID
+- the app reloads static card data on demand instead of persisting full card objects in localStorage
 
-- localStorage for a simple first version
-- IndexedDB for a more robust structured approach
-- a storage adapter that keeps the rest of the app agnostic to the exact implementation
+The minimal persisted schema is:
 
-This preserves the spaced-repetition logic while removing the strict requirement for server persistence.
+```json
+{
+  "version": 1,
+  "updatedAt": "2026-08-24T12:00:00Z",
+  "cards": {
+    "deck-1-0-hello": {
+      "due": "2026-08-24T12:00:00Z",
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0,
+      "lastReviewed": null
+    }
+  }
+}
+```
+
+This is enough for due-date scheduling and lightweight SRS bookkeeping without storing the whole static deck in the browser.
 
 ### 7. Add export/import support for learner data
 
@@ -190,9 +207,9 @@ This change is safe, small, and upstream-friendly because it:
 
 ### C. Browser-local learner state
 
-- [ ] Add a storage abstraction for cards and review progress
-- [ ] Prefer `IndexedDB` for structured FSRS state; keep `localStorage` as a simple fallback option
-- [ ] Store card progress, due dates, and review counts in browser-local storage
+- [ ] Add a storage abstraction that keeps static card content separate from learner review progress
+- [ ] Store only the minimal progress payload: due date, interval, ease, reps, lapses, and last review time
+- [ ] Keep the source-of-truth content in `/docs/content/*.json` and load it on demand instead of copying all cards into localStorage
 - [ ] Design the data contract so progress can be exported as JSON later
 - [ ] Ensure app state remains usable when the browser is reloaded or reopened
 
