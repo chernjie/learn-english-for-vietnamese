@@ -40,11 +40,13 @@ export function resolveContentUrl(path: string): string {
 }
 
 export function buildPageHref(page: "review" | "read", id?: string): string {
-  const url = canonicalAppBase();
   const params = new URLSearchParams({ page });
   if (id) params.set("id", id);
-  url.search = params.toString();
-  return `${url.pathname}${url.search}`;
+
+  // Keep this paired with the BrowserRouter basename in src/main.tsx.
+  // The basename already includes the GitHub Pages project path, so the link
+  // must stay relative to that root and not re-include the repo name.
+  return `/?${params.toString()}`;
 }
 
 function createDefaultState(): ReviewState {

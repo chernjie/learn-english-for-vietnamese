@@ -64,6 +64,9 @@ function App() {
   );
 }
 
+// BrowserRouter basename must match the app root under GitHub Pages,
+// e.g. /learn-english-for-vietnamese. Links remain relative to that root via
+// `/?page=...`, so we do not append the repo prefix twice.
 const basename = new URL(".", document.baseURI).pathname.replace(/\/+$/, "") || "/";
 
 document.fonts.ready.then(() => {
